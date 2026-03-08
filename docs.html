@@ -32,15 +32,18 @@
       --content-max-width: 960px;
     }
 
+    html,
     body {
       background-color: var(--bg-primary);
       color: var(--text-primary);
+      overflow-x: hidden;
     }
 
     /* Layout */
     .docs-layout {
       display: flex;
       min-height: 100vh;
+      overflow-x: visible;
     }
 
     .docs-sidebar {
@@ -62,12 +65,19 @@
       margin-left: var(--sidebar-width);
       min-width: 0;
       padding: 2rem 4rem;
+      overflow-x: visible;
     }
 
     .docs-content {
+      width: min(100%, var(--content-max-width));
       max-width: var(--content-max-width);
       margin: 0 auto;
       padding-bottom: 4rem;
+      overflow-x: visible;
+    }
+
+    .docs-content section[data-section] {
+      overflow-x: visible;
     }
 
     /* Typography Overrides */
@@ -95,54 +105,65 @@
       margin-top: 1.5rem;
       margin-bottom: 0.75rem;
     }
-.docs-content p, .docs-content ul, .docs-content ol {
+.docs-content p, .docs-content ul, .docs-content ol, .docs-content li, .docs-content summary {
   margin-bottom: 1.25rem;
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 /* 3D Polish */
-.tilt-3d-polish {
+[data-tilt].tilt-3d-polish {
   position: relative;
   transform-style: preserve-3d;
-  perspective: 1000px;
-  transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.5s ease;
+  transform-origin: center center;
+  transition: box-shadow 0.35s ease;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
-.tilt-3d-polish::before {
+[data-tilt].tilt-3d-polish::before {
   content: '';
   position: absolute;
-  inset: -10px;
-  background: radial-gradient(
-    circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    rgba(16, 163, 127, 0.15) 0%,
-    transparent 70%
-  );
+  inset: 0;
   border-radius: inherit;
-  z-index: -1;
-  opacity: 0;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), transparent 50%, rgba(16, 163, 127, 0.2));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.8;
   transition: opacity 0.5s ease;
   pointer-events: none;
-  transform: translateZ(-10px);
 }
 
-.tilt-3d-polish:hover {
-  transform: perspective(1000px) rotateX(4deg) rotateY(-4deg) translateY(-8px);
+.tilt-hitbox:hover > [data-tilt].tilt-3d-polish,
+[data-tilt].tilt-3d-polish:hover {
   box-shadow:
-    0 30px 60px rgba(0, 0, 0, 0.5),
-    0 0 20px rgba(16, 163, 127, 0.2);
+    0 20px 40px rgba(0, 0, 0, 0.4),
+    0 0 20px rgba(16, 163, 127, 0.1);
 }
 
-.tilt-3d-polish:hover::before {
+.tilt-hitbox:hover > [data-tilt].tilt-3d-polish::before,
+[data-tilt].tilt-3d-polish:hover::before {
   opacity: 1;
 }
 
-.tilt-3d-child {
-  transform: translateZ(40px);
-  transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+.tilt-hitbox {
+  display: block;
+  position: relative;
+  padding: 18px;
+  margin: -18px;
+  overflow: visible;
 }
 
-.tilt-3d-polish:hover .tilt-3d-child {
-  transform: translateZ(60px) scale(1.05);
+.tilt-hitbox > [data-tilt] {
+  width: 100%;
+}
+
+.tilt-3d-child {
+  transform: none;
+  transition: none;
 }
 
     .docs-content ul, .docs-content ol {
@@ -155,6 +176,12 @@
 
     .docs-content code {
       font-size: 0.85em;
+    }
+
+    .docs-content :not(pre):not(.code-with-line-numbers) > code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     /* Code Blocks (docs-specific wrapper) */
@@ -189,18 +216,34 @@
       padding: 1rem;
       overflow-x: auto;
       background: transparent;
+      white-space: pre;
+      overflow-wrap: normal;
+      word-break: normal;
     }
 
+    .code-block-wrapper pre code,
     .code-block-wrapper code {
+      display: block;
       font-family: inherit;
       font-size: 0.85rem;
       line-height: 1.6;
       color: var(--text-primary);
+      white-space: inherit;
+      overflow-wrap: normal;
+      word-break: normal;
+      min-width: max-content;
     }
 
     .code-with-line-numbers {
       display: flex;
+      align-items: flex-start;
       gap: 1rem;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .code-with-line-numbers > code {
+      min-width: max-content;
     }
 
     .line-numbers {
@@ -361,7 +404,10 @@
       align-items: center;
     }
     .collapsible-toggle:hover { color: var(--text-primary); }
+    .collapsible-toggle span { transition: transform 0.2s ease; }
+    .collapsible.collapsed .collapsible-toggle span { transform: rotate(-90deg); }
     .submenu { padding-left: 0.75rem; list-style: none !important; }
+    .collapsible.collapsed .submenu { display: none; }
 
     /* Tables */
     .table-wrapper {
@@ -458,7 +504,16 @@
       transition: border-color 0.2s;
     }
     .mode-card:hover { border-color: var(--accent-primary); }
-    .mode-card__header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    .mode-card__header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      min-width: 0;
+    }
+    .mode-card__header > * {
+      min-width: 0;
+    }
     .mode-card__icon {
       width: 48px; height: 48px; border-radius: 0.5rem;
       display: flex; align-items: center; justify-content: center;
@@ -469,6 +524,7 @@
       font-family: var(--font-mono); font-size: 0.75rem;
       padding: 2px 6px; background: var(--surface-hover);
       border-radius: 4px; color: var(--accent-primary);
+      flex: 0 0 auto;
     }
     .mode-card__description { margin-bottom: 1rem; font-size: 0.95rem; }
     .mode-card__features { list-style: none; padding: 0; margin: 0; }
@@ -502,6 +558,9 @@
     .lane-card__badge {
       font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
       padding: 2px 6px; border-radius: 4px; letter-spacing: 0.05em;
+      display: inline-flex;
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
     .lane-card--build .lane-card__badge { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
     .lane-card--review .lane-card__badge { background: rgba(139, 92, 246, 0.1); color: #8b5cf6; }
@@ -569,6 +628,22 @@
       .mobile-menu-btn { display: block; }
     }
 
+    @media (max-width: 768px) {
+      .docs-main {
+        padding: 5rem 1rem 2rem;
+      }
+
+      .mode-card__header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 0.75rem 1rem;
+      }
+
+      .code-with-line-numbers {
+        gap: 0.75rem;
+      }
+    }
+
     /* Back to top */
     .back-to-top {
       position: fixed; bottom: 2rem; right: 2rem;
@@ -593,7 +668,34 @@
       border-radius: 0.5rem; max-height: 300px; overflow-y: auto;
       z-index: 100; display: none; margin-top: 0.5rem;
     }
+    .search-results.visible { display: block; }
+    .search-result-item {
+      padding: 0.75rem 0.875rem;
+      border-bottom: 1px solid var(--border-default);
+      cursor: pointer;
+    }
+    .search-result-item:last-child { border-bottom: none; }
+    .search-result-item:hover,
+    .search-result-item.selected { background: var(--surface-hover); }
+    .search-result-type {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-tertiary);
+      margin-bottom: 0.2rem;
+    }
+    .search-result-text { color: var(--text-primary); font-size: 0.9rem; }
+    .search-result-context { color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.2rem; }
+    .search-no-results { padding: 0.875rem; color: var(--text-secondary); }
+    .search-results mark {
+      background: rgba(16, 163, 127, 0.18);
+      color: var(--text-primary);
+      padding: 0 0.15em;
+      border-radius: 0.2rem;
+    }
     .search-overlay { position: fixed; inset: 0; z-index: 9; display: none; }
+    .search-overlay.visible { display: block; }
+    .accordion-content-wrapper { overflow: hidden; }
   </style>
 </head>
 <body>
@@ -612,7 +714,7 @@
         <span class="sidebar-brand__version">v0.8.2</span>
       </a>
 
-      <div class="sidebar-search">
+      <div class="sidebar-search docs-search">
         <div class="search-input-wrapper">
           <input type="search" id="search-input" class="search__input" placeholder="Search docs..." autocomplete="off">
           <div id="search-results" class="search-results"></div>
@@ -746,8 +848,8 @@
             <p>These updates improve team workflows, setup compatibility, notification ergonomics, and reliability. Open each version to see the details.</p>
           </div>
           <!-- One mode-card per version with collapsible details -->
-          <div class="mode-card tilt-3d-polish">
-            <div class="mode-card__header tilt-3d-child">
+          <div class="mode-card tilt-3d-polish" data-tilt>
+            <div class="mode-card__header">
               <span class="mode-card__keyword">v0.8.2</span>
               Gemini Workers + Setup Reliability
             </div>
@@ -761,8 +863,8 @@
               </ul>
             </details>
           </div>
-          <div class="mode-card tilt-3d-polish">
-            <div class="mode-card__header tilt-3d-child">
+          <div class="mode-card tilt-3d-polish" data-tilt>
+            <div class="mode-card__header">
               <span class="mode-card__keyword">v0.8.1</span>
               Team CLI Interop API
             </div>
@@ -774,8 +876,8 @@
               </ul>
             </details>
           </div>
-          <div class="mode-card tilt-3d-polish">
-            <div class="mode-card__header tilt-3d-child">
+          <div class="mode-card tilt-3d-polish" data-tilt>
+            <div class="mode-card__header">
               <span class="mode-card__keyword">v0.8.0</span>
               Model Ask and Socratic Interview
             </div>
@@ -788,8 +890,8 @@
               </ul>
             </details>
           </div>
-          <div class="mode-card tilt-3d-polish">
-            <div class="mode-card__header tilt-3d-child">
+          <div class="mode-card tilt-3d-polish" data-tilt>
+            <div class="mode-card__header">
               <span class="mode-card__keyword">v0.7.6</span>
               Hotfix
             </div>
@@ -800,8 +902,8 @@
               </ul>
             </details>
           </div>
-          <div class="mode-card tilt-3d-polish">
-            <div class="mode-card__header tilt-3d-child">
+          <div class="mode-card tilt-3d-polish" data-tilt>
+            <div class="mode-card__header">
               <span class="mode-card__keyword">v0.7.5</span>
               Ralph Cleanup and Worker Routing
             </div>
@@ -815,8 +917,8 @@
               </ul>
             </details>
           </div>
-          <div class="mode-card tilt-3d-polish">
-            <div class="mode-card__header tilt-3d-child">
+          <div class="mode-card tilt-3d-polish" data-tilt>
+            <div class="mode-card__header">
               <span class="mode-card__keyword">v0.7.3</span>
               Pipeline Orchestrator
             </div>
@@ -829,8 +931,8 @@
               </ul>
             </details>
           </div>
-          <div class="mode-card tilt-3d-polish">
-            <div class="mode-card__header tilt-3d-child">
+          <div class="mode-card tilt-3d-polish" data-tilt>
+            <div class="mode-card__header">
               <span class="mode-card__keyword">v0.7.2</span>
               Team Shutdown Force Flag (Hotfix)
             </div>
@@ -842,8 +944,8 @@
               </ul>
             </details>
           </div>
-          <div class="mode-card tilt-3d-polish">
-            <div class="mode-card__header tilt-3d-child">
+          <div class="mode-card tilt-3d-polish" data-tilt>
+            <div class="mode-card__header">
               <span class="mode-card__keyword">v0.7.0</span>
               Major Release (153 files changed)
             </div>
@@ -865,8 +967,8 @@
               </ul>
             </details>
           </div>
-          <div class="mode-card tilt-3d-polish">
-            <div class="mode-card__header tilt-3d-child">
+          <div class="mode-card tilt-3d-polish" data-tilt>
+            <div class="mode-card__header">
               <span class="mode-card__keyword">v0.6.x</span>
               Mixed Team Workers and Reliability
             </div>
@@ -881,8 +983,8 @@
               </ul>
             </details>
           </div>
-          <div class="mode-card tilt-3d-polish">
-            <div class="mode-card__header tilt-3d-child">
+          <div class="mode-card tilt-3d-polish" data-tilt>
+            <div class="mode-card__header">
               <span class="mode-card__keyword">v0.5.x</span>
               Worktree and Ralph CLI
             </div>
@@ -900,8 +1002,8 @@
               </ul>
             </details>
           </div>
-          <div class="mode-card tilt-3d-polish">
-            <div class="mode-card__header tilt-3d-child">
+          <div class="mode-card tilt-3d-polish" data-tilt>
+            <div class="mode-card__header">
               <span class="mode-card__keyword">v0.5.0</span>
               Catalog Consolidation
             </div>
@@ -915,8 +1017,8 @@
               </ul>
             </details>
           </div>
-          <div class="mode-card tilt-3d-polish">
-            <div class="mode-card__header tilt-3d-child">
+          <div class="mode-card tilt-3d-polish" data-tilt>
+            <div class="mode-card__header">
               <span class="mode-card__keyword">v0.4.x</span>
               Hook Extensibility and Auto-nudge
             </div>
@@ -974,8 +1076,8 @@
             </ul>
           </article>
 
-          <article class="mode-card tilt-3d-polish">
-            <h3 id="feat-gemini-teams" class="tilt-3d-child"><span class="anchor-link">#</span>Gemini-Powered Teams</h3>
+          <article class="mode-card">
+            <h3 id="feat-gemini-teams"><span class="anchor-link">#</span>Gemini-Powered Teams</h3>
             <ul style="list-style-type: disc;">
               <li>Full support for <strong>Gemini CLI</strong> workers in OMX Team mode.</li>
               <li>Leverage Gemini's massive context window and reasoning capabilities for complex architectural planning and codebase-wide refactors.</li>
@@ -1105,8 +1207,8 @@ omx team shutdown &lt;team-name&gt;</code></pre>
 
           <div class="grid grid--2">
             <!-- Build/Analysis -->
-            <div class="lane-card lane-card--build tilt-3d-polish">
-              <span class="lane-card__badge tilt-3d-child">Build & Analysis</span>
+            <div class="lane-card lane-card--build tilt-3d-polish" data-tilt>
+              <span class="lane-card__badge">Build & Analysis</span>
               <h4 class="lane-card__title">Implementation Core</h4>
               <div class="lane-card__agents">
                 <span class="agent-tag">explore <small>Search</small></span>
@@ -1119,8 +1221,8 @@ omx team shutdown &lt;team-name&gt;</code></pre>
             </div>
 
             <!-- Review -->
-            <div class="lane-card lane-card--review tilt-3d-polish">
-              <span class="lane-card__badge tilt-3d-child">Review Lane</span>
+            <div class="lane-card lane-card--review tilt-3d-polish" data-tilt>
+              <span class="lane-card__badge">Review Lane</span>
               <h4 class="lane-card__title">Quality Gates</h4>
               <div class="lane-card__agents">
                 <span class="agent-tag">code-reviewer</span>
@@ -1132,8 +1234,8 @@ omx team shutdown &lt;team-name&gt;</code></pre>
             </div>
 
             <!-- Domain Specialists -->
-            <div class="lane-card lane-card--domain tilt-3d-polish">
-              <span class="lane-card__badge tilt-3d-child">Domain Specialists</span>
+            <div class="lane-card lane-card--domain tilt-3d-polish" data-tilt>
+              <span class="lane-card__badge">Domain Specialists</span>
               <h4 class="lane-card__title">Deep Expertise</h4>
               <div class="lane-card__agents">
                 <span class="agent-tag">dependency-expert</span>
@@ -1145,8 +1247,8 @@ omx team shutdown &lt;team-name&gt;</code></pre>
             </div>
 
             <!-- Product & Coordination -->
-            <div class="lane-card lane-card--product tilt-3d-polish">
-              <span class="lane-card__badge tilt-3d-child">Product & Coordination</span>
+            <div class="lane-card lane-card--product tilt-3d-polish" data-tilt>
+              <span class="lane-card__badge">Product & Coordination</span>
               <h4 class="lane-card__title">Strategy & Feedback</h4>
               <div class="lane-card__agents">
                 <span class="agent-tag">product-manager</span>
@@ -1237,8 +1339,8 @@ omx team shutdown &lt;team-name&gt;</code></pre>
           <h2><span class="anchor-link">#</span>Execution Modes</h2>
           
           <div id="autopilot">
-            <article class="mode-card tilt-3d-polish">
-              <div class="mode-card__header tilt-3d-child">
+            <article class="mode-card tilt-3d-polish" data-tilt>
+              <div class="mode-card__header">
                 <div class="mode-card__icon">🤖</div>
                 <div>
                   <h3 class="mode-card__title">Autopilot</h3>
@@ -1252,12 +1354,12 @@ omx team shutdown &lt;team-name&gt;</code></pre>
                 <li>Execution (Ralph + Ultrawork)</li>
                 <li>QA Cycling (UltraQA)</li>
               </ul>
-            </div>
+            </article>
           </div>
 
           <div id="ralph">
-            <article class="mode-card tilt-3d-polish">
-              <div class="mode-card__header tilt-3d-child">
+            <article class="mode-card tilt-3d-polish" data-tilt>
+              <div class="mode-card__header">
                 <div class="mode-card__icon">🔄</div>
                 <div>
                   <h3 class="mode-card__title">Ralph</h3>
@@ -1270,12 +1372,12 @@ omx team shutdown &lt;team-name&gt;</code></pre>
                 <li>Includes Ultrawork automatically</li>
                 <li>Strong verification requirements</li>
               </ul>
-            </div>
+            </article>
           </div>
 
           <div id="ultrawork">
-            <article class="mode-card tilt-3d-polish">
-              <div class="mode-card__header tilt-3d-child">
+            <article class="mode-card tilt-3d-polish" data-tilt>
+              <div class="mode-card__header">
                 <div class="mode-card__icon">⚡</div>
                 <div>
                   <h3 class="mode-card__title">Ultrawork</h3>
@@ -1288,7 +1390,7 @@ omx team shutdown &lt;team-name&gt;</code></pre>
                 <li>Smart model routing</li>
                 <li>Non-blocking background execution</li>
               </ul>
-            </div>
+            </article>
           </div>
           <h3 id="team-compositions"><span class="anchor-link">#</span>Team Compositions</h3>
           <div class="workflow">
@@ -1902,7 +2004,74 @@ omx team 4:executor "feature work" --worktree=feature-branch</code></pre>
     import { Accordion } from './js/ui/accordion.js';
     import { CodeBlocks } from './js/ui/codeBlocks.js';
 
+    function setupDocsTiltEffect() {
+      const tiltElements = document.querySelectorAll('[data-tilt]');
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (!tiltElements.length || prefersReducedMotion) {
+        return;
+      }
+
+      tiltElements.forEach((el) => {
+        let hitbox = el.parentElement;
+
+        if (!hitbox || !hitbox.classList.contains('tilt-hitbox')) {
+          hitbox = document.createElement('div');
+          hitbox.className = 'tilt-hitbox';
+          el.parentNode.insertBefore(hitbox, el);
+          hitbox.appendChild(el);
+        }
+
+        if (hitbox.dataset.tiltBound === 'true') {
+          return;
+        }
+
+        hitbox.dataset.tiltBound = 'true';
+
+        const hitboxInset = 18;
+        let targetRotateX = 0;
+        let targetRotateY = 0;
+        let rafId = 0;
+
+        const render = () => {
+          const depth = (Math.abs(targetRotateX) + Math.abs(targetRotateY)) > 0.02 ? 10 : 0;
+          el.style.transform = `perspective(1000px) rotateX(${targetRotateX.toFixed(2)}deg) rotateY(${targetRotateY.toFixed(2)}deg) translateZ(${depth}px)`;
+          rafId = 0;
+        };
+
+        const scheduleRender = () => {
+          if (!rafId) {
+            rafId = requestAnimationFrame(render);
+          }
+        };
+
+        hitbox.addEventListener('mousemove', (event) => {
+          const rect = hitbox.getBoundingClientRect();
+          const width = el.offsetWidth;
+          const height = el.offsetHeight;
+          const x = Math.max(0, Math.min(width, event.clientX - rect.left - hitboxInset));
+          const y = Math.max(0, Math.min(height, event.clientY - rect.top - hitboxInset));
+          const centerX = width / 2;
+          const centerY = height / 2;
+
+          targetRotateX = (y - centerY) / 10;
+          targetRotateY = (centerX - x) / 10;
+          scheduleRender();
+        }, { passive: true });
+
+        hitbox.addEventListener('mouseleave', () => {
+          targetRotateX = 0;
+          targetRotateY = 0;
+          scheduleRender();
+        });
+
+        el.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0)';
+      });
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+      setupDocsTiltEffect();
+
       new SidebarSpy({
         sidebar: '.docs-sidebar',
         content: '.docs-content',
@@ -1971,7 +2140,5 @@ omx team 4:executor "feature work" --worktree=feature-branch</code></pre>
 
     });
   </script>
-
-  <script type="module" src="./js/ui/codeBlocks.js"></script>
 </body>
 </html>
